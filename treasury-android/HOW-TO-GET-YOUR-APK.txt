@@ -1,0 +1,100 @@
+# How to Get Your LOC1415 Treasury APK
+# No Android Studio. No software installation. Just a web browser.
+
+══════════════════════════════════════════════
+  METHOD 1 — GitHub (Recommended, FREE, ~10 min)
+══════════════════════════════════════════════
+
+GitHub will build the APK for you in the cloud automatically.
+You only need a web browser.
+
+STEP 1 — Create a free GitHub account
+  → Go to: https://github.com
+  → Click "Sign up" and create a free account
+
+STEP 2 — Create a new repository
+  → Click the green "New" button (top left)
+  → Repository name: treasury
+  → Leave everything else as default
+  → Click "Create repository"
+
+STEP 3 — Upload the project files
+  → On the new repository page, click "uploading an existing file"
+  → DRAG AND DROP all the files from this ZIP into the upload area
+     (Make sure to upload files AND folders — tick "Include subdirectories")
+  → Scroll down, click "Commit changes"
+
+STEP 4 — Watch GitHub build your APK automatically
+  → Click the "Actions" tab at the top of the repository page
+  → You'll see "Build Treasury APK" running (yellow dot = building)
+  → Wait about 5–8 minutes for it to finish (green tick = done)
+
+STEP 5 — Download your APK
+  → Click on the completed workflow run (the green tick)
+  → Scroll down to "Artifacts"
+  → Click "LOC1415-Treasury-APK" to download
+  → You'll get a ZIP — open it to find app-debug.apk
+
+STEP 6 — Install on your Android phone
+  → Copy or WhatsApp/email the APK file to your phone
+  → On your phone: Settings → Security (or Apps) → "Install unknown apps"
+     → allow installation from your file manager
+  → Open the APK file and tap Install
+  → Done! Find "LOC1415 Treasury" on your home screen
+
+
+══════════════════════════════════════════════
+  METHOD 2 — PWABuilder (Easiest, FREE, ~5 min)
+  Requires: the HTML file hosted online
+══════════════════════════════════════════════
+
+STEP 1 — Host the HTML file on GitHub Pages (free)
+  → Create a GitHub account (same as above)
+  → Create a new repository named: treasury
+  → Upload ONLY the file: treasury-pwa.html
+  → Rename it to: index.html
+  → Go to repository Settings → Pages
+  → Under "Source" select: main branch → Save
+  → Your URL will be: https://YOUR-USERNAME.github.io/treasury
+  → Wait 2 minutes for it to go live
+
+STEP 2 — Build APK with PWABuilder
+  → Go to: https://www.pwabuilder.com
+  → Paste your GitHub Pages URL and press Enter
+  → Click "Package for Store"
+  → Click "Android"
+  → Click "Download Package"
+
+STEP 3 — Install on your phone
+  → The download is a ZIP — open it to find the APK file
+  → Enable "Install unknown apps" in phone Settings
+  → Install the APK
+
+
+══════════════════════════════════════════════
+  METHOD 3 — Already works as an app today!
+══════════════════════════════════════════════
+
+You do NOT need an APK at all. The treasury-pwa.html file
+works exactly like a native app when installed from Chrome:
+
+  1. Copy treasury-pwa.html to your Android phone
+  2. Open it with Chrome browser
+  3. Tap the 3-dot menu (top right corner)
+  4. Tap "Add to Home screen" → tap "Install"
+  5. It appears on your home screen like any other app
+  6. Works offline, remembers your data, locks with PIN
+
+This is called a PWA (Progressive Web App) and many people
+use this method — it's simpler and the experience is identical.
+
+
+══════════════════════════════════════════════
+  WHICH METHOD SHOULD I USE?
+══════════════════════════════════════════════
+
+  → Just want it on your phone now?       → Use Method 3 (2 minutes)
+  → Want a proper APK file to share?      → Use Method 1 (GitHub, 10 min)
+  → Want the simplest APK process?        → Use Method 2 (PWABuilder, 5 min)
+
+All three produce the same app with the same features.

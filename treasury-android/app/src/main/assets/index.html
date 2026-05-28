@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0B1F3A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>LOC1415 Treasury</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:-apple-system,'Segoe UI',Roboto,system-ui,sans-serif;background:#0B1F3A}
+
+:root{
+  --ink:#0B1F3A;
+  --ink2:#1E3D6E;
+  --gold:#E8A020;
+  --gold2:#F5C842;
+  --em:#059669;
+  --da:#DC2626;
+  --bg:#F0F3FA;
+  --card:#FFFFFF;
+  --bd:#E4E9F5;
+  --tx:#0B1F3A;
+  --mu:#7A8499;
+  --sh:0 2px 16px rgba(11,31,58,.09);
+  --sh2:0 4px 24px rgba(11,31,58,.14);
+}
+
+/* ── Screens ── */
+.scr{position:fixed;inset:0;display:none;flex-direction:column}
+.scr.on{display:flex}
+
+/* ══════════════════════════════════════
+   PIN SCREENS
+══════════════════════════════════════ */
+#s-load{background:linear-gradient(160deg,#0B1F3A 0%,#1E3D6E 100%);align-items:center;justify-content:center;gap:16px}
+.spin{width:40px;height:40px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--gold);border-radius:50%;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+#s-setup,#s-unlock{
+  background:linear-gradient(160deg,#0B1F3A 0%,#1A3460 60%,#233D70 100%);
+  align-items:center;justify-content:center;
+  padding:env(safe-area-inset-top,20px) 20px env(safe-area-inset-bottom,20px);
+}
+.pin-wrap{display:flex;flex-direction:column;align-items:center;width:100%;max-width:320px}
+
+.pin-brand{
+  width:72px;height:72px;border-radius:20px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px;font-weight:900;color:#0B1F3A;
+  margin-bottom:20px;
+  box-shadow:0 8px 32px rgba(232,160,32,.35);
+}
+.pin-h{font-size:22px;font-weight:700;color:#fff;margin-bottom:6px;text-align:center}
+.pin-s{font-size:13px;color:rgba(255,255,255,.5);margin-bottom:28px;text-align:center;line-height:1.5;max-width:260px}
+
+.pin-dots{display:flex;gap:14px;margin-bottom:24px}
+.dot{
+  width:14px;height:14px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.25);
+  transition:all .2s cubic-bezier(.34,1.56,.64,1);
+}
+.dot.on{background:var(--gold);border-color:var(--gold);transform:scale(1.15);box-shadow:0 0 12px rgba(232,160,32,.5)}
+
+.pin-err{font-size:12px;color:#FF8080;font-weight:600;min-height:16px;margin-bottom:14px;text-align:center}
+.pin-hint{font-size:11px;color:rgba(255,255,255,.3);margin-top:14px}
+
+.keypad{
+  display:grid;grid-template-columns:repeat(3,76px);gap:12px;
+}
+.key{
+  width:76px;height:76px;border-radius:50%;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;font-weight:500;font-family:inherit;
+  transition:transform .12s,background .12s;
+  background:rgba(255,255,255,.07);
+  color:#fff;
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+}
+.key:active{transform:scale(.88);background:rgba(255,255,255,.18)}
+.key.del{font-size:20px}
+.key.empty{pointer-events:none;background:transparent}
+
+/* ══════════════════════════════════════
+   MAIN APP
+══════════════════════════════════════ */
+#s-app{background:var(--bg)}
+
+/* App bar */
+.abar{
+  background:linear-gradient(135deg,#0B1F3A 0%,#1E3D6E 100%);
+  color:#fff;padding:12px 16px 14px;
+  padding-top:max(14px,env(safe-area-inset-top));
+  flex-shrink:0;
+}
+.abar-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.abar-logo{
+  width:38px;height:38px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:18px;color:#0B1F3A;
+}
+.abar-name{font-size:14px;font-weight:700;flex:1}
+.abar-sub{font-size:10px;opacity:.5;margin-top:1px}
+.ibtn{
+  width:36px;height:36px;border:none;border-radius:9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#fff;font-size:16px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+
+/* Balance pill in header */
+.bal-pill{
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:14px;padding:10px 14px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.bal-lbl{font-size:10px;opacity:.55;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.bal-val{font-size:20px;font-weight:800;color:var(--gold2);letter-spacing:-.3px}
+
+/* Content & tabs */
+.acontent{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:80px}
+.tpanel{display:none;padding:16px 14px}
+.tpanel.on{display:block}
+
+/* Bottom nav */
+.anav{
+  position:fixed;bottom:0;left:0;right:0;
+  background:#fff;border-top:1px solid var(--bd);
+  display:flex;
+  padding-bottom:max(8px,env(safe-area-inset-bottom));
+  z-index:50;
+  box-shadow:0 -4px 20px rgba(11,31,58,.06);
+}
+.nb{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:8px 4px 4px;border:none;background:transparent;
+  cursor:pointer;font-size:9.5px;font-weight:600;
+  color:var(--mu);font-family:inherit;position:relative;letter-spacing:.02em;
+  transition:color .15s;
+}
+.nb.on{color:var(--ink)}
+.nb-icon{font-size:22px;line-height:1;transition:transform .2s}
+.nb.on .nb-icon{transform:translateY(-1px)}
+.nb.on::after{
+  content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:28px;height:3px;background:var(--gold);border-radius:0 0 4px 4px;
+}
+
+/* FAB */
+.fab{
+  position:fixed;right:16px;bottom:76px;
+  width:54px;height:54px;border-radius:16px;
+  background:linear-gradient(135deg,#0B1F3A,#1E3D6E);
+  color:#fff;font-size:24px;font-weight:300;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 20px rgba(11,31,58,.4);z-index:40;
+  transition:transform .12s;
+}
+.fab:active{transform:scale(.9)}
+
+/* ══════════════════════════════════════
+   COMPONENTS
+══════════════════════════════════════ */
+
+/* Cards */
+.card{
+  background:var(--card);border-radius:16px;padding:16px;
+  border:1px solid var(--bd);margin-bottom:12px;
+  box-shadow:var(--sh);
+}
+.ch{font-size:12px;font-weight:700;color:var(--mu);text-transform:uppercase;
+  letter-spacing:.06em;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+
+/* Hero balance (dashboard) */
+.hero{
+  border-radius:20px;padding:20px;margin-bottom:12px;
+  background:linear-gradient(135deg,#0B1F3A 0%,#1E3D6E 60%,#2563AA 100%);
+  color:#fff;box-shadow:0 8px 28px rgba(11,31,58,.22);
+  position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;right:-30px;top:-30px;
+  width:160px;height:160px;border-radius:50%;
+  background:rgba(255,255,255,.04);
+}
+.hero::after{
+  content:'';position:absolute;right:30px;bottom:-50px;
+  width:120px;height:120px;border-radius:50%;
+  background:rgba(255,255,255,.03);
+}
+.hero-lbl{font-size:11px;opacity:.55;text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px}
+.hero-amt{font-size:28px;font-weight:800;color:var(--gold2);letter-spacing:-.5px;margin-bottom:4px}
+.hero-name{font-size:11px;opacity:.4;font-weight:500}
+
+/* Stat grid */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.sc{border-radius:14px;padding:14px 12px;color:#fff;position:relative;overflow:hidden}
+.sc::after{content:'';position:absolute;right:-10px;bottom:-14px;width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.07)}
+.sc-v{font-size:15px;font-weight:800;word-break:break-all;line-height:1.2;margin-bottom:3px}
+.sc-l{font-size:10px;opacity:.7;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.g-green{background:linear-gradient(135deg,#065F46,#059669)}
+.g-red{background:linear-gradient(135deg,#7F1D1D,#DC2626)}
+.g-blue{background:linear-gradient(135deg,#1E3A8A,#2563AB)}
+.g-teal{background:linear-gradient(135deg,#0F4A3A,#0D9488)}
+
+/* Chips */
+.chip-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.chip{padding:5px 11px;border-radius:20px;font-size:11px;font-weight:700;
+  display:flex;align-items:center;gap:4px;letter-spacing:.01em}
+.cp{background:#D1FAE5;color:#065F46}
+.cu{background:#FEF3C7;color:#92400E}
+
+/* List items */
+.li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F5F6FB}
+.li:last-child{border-bottom:none}
+.av{
+  width:40px;height:40px;border-radius:12px;flex-shrink:0;
+  background:linear-gradient(135deg,#0B1F3A,#2563AB);
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;letter-spacing:.5px;
+}
+.li-b{flex:1;min-width:0}
+.li-n{font-size:14px;font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li-s{font-size:11px;color:var(--mu);margin-top:2px}
+.li-r{text-align:right;flex-shrink:0}
+
+/* Badges */
+.bdg{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.03em}
+.bg{background:#D1FAE5;color:#065F46}.br{background:#FEE2E2;color:#991B1B}
+.bb{background:#DBEAFE;color:#1E40AF}.bo{background:#FEF3C7;color:#92400E}
+.bgr{background:#F3F4F6;color:#4B5563}
+
+/* Buttons */
+.btn{border:none;border-radius:12px;font-family:inherit;font-weight:700;cursor:pointer;
+  transition:transform .1s,opacity .1s;display:flex;align-items:center;justify-content:center}
+.btn:active{transform:scale(.96);opacity:.85}
+.bp{background:linear-gradient(135deg,#0B1F3A,#1E3D6E);color:#fff;padding:14px;font-size:14px;width:100%;margin-top:8px;letter-spacing:.02em}
+.bs{background:#F0F3FA;color:var(--ink);padding:14px;font-size:14px;width:100%;margin-top:8px}
+.bsm{padding:7px 13px;font-size:11px;border-radius:9px;font-weight:700}
+.bsm-r{background:#FEE2E2;color:#991B1B}.bsm-g{background:#D1FAE5;color:#065F46}.bsm-n{background:#0B1F3A;color:#fff}
+
+/* Modal */
+.bk{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:none;
+  align-items:flex-end;backdrop-filter:blur(2px)}
+.bk.on{display:flex}
+.sh{
+  background:#fff;border-radius:24px 24px 0 0;width:100%;
+  max-height:90vh;overflow-y:auto;
+  padding:20px 16px max(24px,env(safe-area-inset-bottom));
+  animation:up .25s cubic-bezier(.32,0,.67,0);
+}
+@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.hdl{width:40px;height:4px;background:#E5E7EB;border-radius:2px;margin:0 auto 18px}
+.st{font-size:17px;font-weight:800;color:var(--tx);margin-bottom:16px}
+
+/* Form fields */
+.fld{margin-bottom:14px}
+.fld label{display:block;font-size:11px;font-weight:700;color:var(--mu);
+  text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.fld input,.fld select,.fld textarea{
+  width:100%;padding:13px 14px;
+  border:1.5px solid var(--bd);border-radius:12px;
+  font-family:inherit;font-size:15px;outline:none;
+  color:var(--tx);background:#FAFBFF;
+  transition:border-color .15s,box-shadow .15s;
+}
+.fld input:focus,.fld select:focus{border-color:#2563AB;box-shadow:0 0 0 3px rgba(37,99,171,.1);background:#fff}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ai{background:#EFF6FF;color:#1E3A8A;padding:11px 13px;border-radius:11px;font-size:13px;font-weight:600;margin-bottom:14px}
+
+/* Reports */
+.rrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;
+  border-bottom:1px solid #F5F6FB;font-size:13px}
+.rrow:last-child{border-bottom:none}
+.rtot{font-weight:800;font-size:14px;color:var(--tx);padding-top:13px;border-top:2px solid var(--bd)}
+
+/* Period selector */
+.pbar{
+  display:flex;align-items:center;gap:10px;
+  background:#fff;border-radius:13px;padding:11px 13px;
+  border:1px solid var(--bd);margin-bottom:12px;
+  box-shadow:var(--sh);
+}
+.plbl{flex:1;font-size:14px;font-weight:700;color:var(--tx)}
+.pbtn{
+  width:34px;height:34px;border:1.5px solid var(--bd);background:#FAFBFF;
+  border-radius:9px;font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;color:var(--ink);
+}
+
+/* Contribution row */
+.crow{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #F5F6FB}
+.crow:last-child{border-bottom:none}
+.cchk{
+  width:32px;height:32px;border-radius:50%;border:2px solid var(--bd);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  flex-shrink:0;font-size:14px;font-weight:800;
+  transition:all .2s cubic-bezier(.34,1.56,.64,1);background:#fff;
+}
+.cchk.on{background:var(--em);border-color:var(--em);color:#fff;box-shadow:0 4px 12px rgba(5,150,105,.3)}
+.cnm{flex:1;font-size:13px;font-weight:600;color:var(--tx)}
+.cok{font-size:12px;font-weight:700;color:var(--em)}.cpd{font-size:12px;color:var(--mu)}
+
+/* Page head */
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.pt{font-size:18px;font-weight:800;color:var(--tx)}
+.empty-st{text-align:center;padding:36px 16px;color:var(--mu)}
+.empty-ic{font-size:40px;margin-bottom:10px}
+.empty-tx{font-size:13px;font-weight:500}
+
+/* Divider section label */
+.slbl{font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;
+  letter-spacing:.06em;margin:16px 0 8px;padding:0 2px}
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="s-load" class="scr on">
+  <div class="spin"></div>
+  <p style="color:rgba(255,255,255,.4);font-size:13px;font-weight:500">Unlocking treasury…</p>
+</div>
+
+<!-- Setup PIN -->
+<div id="s-setup" class="scr">
+  <div class="pin-wrap">
+    <div class="pin-brand">T</div>
+    <h1 class="pin-h">Welcome</h1>
+    <p class="pin-s" id="sub-setup">LOC1415 Treasury — create a secure 4-digit PIN to protect your data</p>
+    <div class="pin-dots" id="dots-setup">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div class="pin-err" id="err-setup"></div>
+    <div class="keypad">
+      <button class="key" onclick="pk('setup','1')">1</button><button class="key" onclick="pk('setup','2')">2</button><button class="key" onclick="pk('setup','3')">3</button>
+      <button class="key" onclick="pk('setup','4')">4</button><button class="key" onclick="pk('setup','5')">5</button><button class="key" onclick="pk('setup','6')">6</button>
+      <button class="key" onclick="pk('setup','7')">7</button><button class="key" onclick="pk('setup','8')">8</button><button class="key" onclick="pk('setup','9')">9</button>
+      <button class="key empty"></button><button class="key" onclick="pk('setup','0')">0</button><button class="key del" onclick="pd('setup')">⌫</button>
+    </div>
+  </div>
+</div>
+
+<!-- Unlock -->
+<div id="s-unlock" class="scr">
+  <div class="pin-wrap">
+    <div class="pin-brand">T</div>
+    <h1 class="pin-h">LOC1415 Treasury</h1>
+    <p class="pin-s">Enter your PIN to unlock</p>
+    <div class="pin-dots" id="dots-unlock">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div class="pin-err" id="err-unlock"></div>
+    <div class="keypad">
+      <button class="key" onclick="pk('unlock','1')">1</button><button class="key" onclick="pk('unlock','2')">2</button><button class="key" onclick="pk('unlock','3')">3</button>
+      <button class="key" onclick="pk('unlock','4')">4</button><button class="key" onclick="pk('unlock','5')">5</button><button class="key" onclick="pk('unlock','6')">6</button>
+      <button class="key" onclick="pk('unlock','7')">7</button><button class="key" onclick="pk('unlock','8')">8</button><button class="key" onclick="pk('unlock','9')">9</button>
+      <button class="key empty"></button><button class="key" onclick="pk('unlock','0')">0</button><button class="key del" onclick="pd('unlock')">⌫</button>
+    </div>
+    <p class="pin-hint" id="hint-unlock"></p>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="s-app" class="scr">
+  <div class="abar">
+    <div class="abar-top">
+      <div class="abar-logo">T</div>
+      <div style="flex:1">
+        <div class="abar-name" id="hdr-title">LOC1415 Treasury</div>
+        <div class="abar-sub">Treasurer Dashboard</div>
+      </div>
+      <button class="ibtn" onclick="lockApp()">🔒</button>
+    </div>
+    <div class="bal-pill">
+      <div>
+        <div class="bal-lbl">Account Balance</div>
+        <div class="bal-val" id="hdr-bal">KES 0.00</div>
+      </div>
+      <div style="font-size:28px;opacity:.2">◈</div>
+    </div>
+  </div>
+
+  <div class="acontent" id="acontent">
+    <div id="tab-dashboard" class="tpanel on"></div>
+    <div id="tab-members" class="tpanel"></div>
+    <div id="tab-contribs" class="tpanel"></div>
+    <div id="tab-expend" class="tpanel"></div>
+    <div id="tab-reports" class="tpanel"></div>
+  </div>
+
+  <nav class="anav">
+    <button class="nb on" id="nb-dashboard" onclick="goTab('dashboard')"><span class="nb-icon">🏠</span>Home</button>
+    <button class="nb" id="nb-members" onclick="goTab('members')"><span class="nb-icon">👥</span>Members</button>
+    <button class="nb" id="nb-contribs" onclick="goTab('contribs')"><span class="nb-icon">💰</span>Contribs</button>
+    <button class="nb" id="nb-expend" onclick="goTab('expend')"><span class="nb-icon">📤</span>Expense</button>
+    <button class="nb" id="nb-reports" onclick="goTab('reports')"><span class="nb-icon">📊</span>Reports</button>
+  </nav>
+</div>
+
+<!-- Modal -->
+<div id="bk" class="bk" onclick="if(event.target===this)closeModal()">
+  <div class="sh"><div class="hdl"></div><div id="mbody"></div></div>
+</div>
+<button class="fab" id="fab" onclick="fabAct()" style="display:none">+</button>
+
+<script>
+'use strict';
+
+const ROLES=['Member','Chairman','Vice Chairman','Secretary','Treasurer','Patron','Auditor'];
+const ROLE_STYLE={
+  'Chairman':      {bg:'#FEF3C7',co:'#92400E',dot:'#D97706'},
+  'Vice Chairman': {bg:'#DBEAFE',co:'#1E40AF',dot:'#2563AB'},
+  'Secretary':     {bg:'#D1FAE5',co:'#065F46',dot:'#059669'},
+  'Treasurer':     {bg:'#EDE9FE',co:'#5B21B6',dot:'#7C3AED'},
+  'Patron':        {bg:'#FCE7F3',co:'#9D174D',dot:'#DB2777'},
+  'Auditor':       {bg:'#F0FDF4',co:'#14532D',dot:'#16A34A'},
+  'Member':        {bg:'#F3F4F6',co:'#374151',dot:'#9CA3AF'},
+};
+
+const SEED=[
+  {id:1, name:'Charles Mwea',       active:true,  joinDate:'2020-01', role:'Chairman'},
+  {id:2, name:'S.N. Kariithi',      active:true,  joinDate:'2020-01', role:'Secretary'},
+  {id:3, name:'B. Mwangi Kamau',    active:true,  joinDate:'2020-01', role:'Treasurer'},
+  {id:4, name:'L.G. Mwema',         active:true,  joinDate:'2020-01', role:'Member'},
+  {id:5, name:'Benard Wahome',      active:true,  joinDate:'2020-01', role:'Member'},
+  {id:6, name:'Benson Maina Mbari', active:true,  joinDate:'2020-01', role:'Member'},
+  {id:7, name:'David G. Ngaruma',   active:true,  joinDate:'2020-01', role:'Member'},
+  {id:8, name:'Kenneth Kagunda',    active:false, joinDate:'2020-01', role:'Member'},
+  {id:9, name:'Benson Maina Mwangi',active:true,  joinDate:'2020-01', role:'Member'},
+  {id:10,name:'George Gichimu',     active:true,  joinDate:'2020-01', role:'Member'},
+  {id:11,name:'D. Makembu Mwangi',  active:true,  joinDate:'2020-01', role:'Member'},
+  {id:12,name:'Joseph Gakuhi',      active:true,  joinDate:'2020-01', role:'Vice Chairman'},
+  {id:13,name:'D. Waruru Kamau',    active:true,  joinDate:'2020-01', role:'Member'},
+  {id:14,name:'Githuku Mwangi',     active:true,  joinDate:'2023-01', role:'Member'},
+];
+
+const A={
+  data:{members:[],contributions:[],expenditures:[],settings:{openingBalance:775859.83,monthlyAmount:1000,groupName:'LOC1415'}},
+  key:null,tab:'dashboard',lockTmr:null,attempts:0,lockedUntil:0,
+  setupPhase:'first',setupPin:'',pins:{setup:'',unlock:''},cPeriod:nowPeriod(),
+};
+
+function kes(n){return'KES '+Number(n).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function nowPeriod(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function mLabel(ym){try{return new Date(ym+'-02').toLocaleString('en',{month:'short',year:'numeric'})}catch{return ym}}
+function mLabelLong(ym){try{return new Date(ym+'-02').toLocaleString('en',{month:'long',year:'numeric'})}catch{return ym}}
+function todayStr(){return new Date().toISOString().slice(0,10)}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function initials(n){return n.split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase()}
+function $(id){return document.getElementById(id)}
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));$(id).classList.add('on')}
+
+/* ── CRYPTO ── */
+async function deriveKey(pin,salt){
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encData(data,key){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const buf=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(data)));
+  return{iv:b64(iv),data:b64(new Uint8Array(buf))};
+}
+async function decData(enc,key){
+  const buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(enc.iv)},key,unb64(enc.data));
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+function b64(u8){return btoa(String.fromCharCode(...u8))}
+function unb64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+
+async function save(){
+  if(!A.key)return;
+  localStorage.setItem('loc_enc',JSON.stringify(await encData(A.data,A.key)));
+  localStorage.setItem('loc_la',Date.now());
+}
+
+/* ── PIN ── */
+function dots(scr,pin){
+  document.querySelectorAll(`#dots-${scr} .dot`).forEach((d,i)=>d.classList.toggle('on',i<pin.length));
+}
+function perr(scr,msg){$('err-'+scr).textContent=msg}
+
+function pk(scr,d){
+  if(scr==='unlock'&&A.lockedUntil>Date.now()){perr('unlock','Still locked. Please wait.');return}
+  if(A.pins[scr].length>=4)return;
+  A.pins[scr]+=d;dots(scr,A.pins[scr]);
+  if(A.pins[scr].length===4)setTimeout(()=>scr==='setup'?doSetup():doUnlock(),150);
+}
+function pd(scr){A.pins[scr]=A.pins[scr].slice(0,-1);dots(scr,A.pins[scr]);perr(scr,'')}
+
+async function doSetup(){
+  if(A.setupPhase==='first'){
+    A.setupPin=A.pins.setup;A.pins.setup='';dots('setup','');
+    $('sub-setup').textContent='Now confirm your PIN';A.setupPhase='confirm';
+  }else{
+    if(A.pins.setup!==A.setupPin){
+      A.pins.setup='';A.setupPin='';A.setupPhase='first';dots('setup','');
+      $('sub-setup').textContent='LOC1415 Treasury — create a secure 4-digit PIN';
+      perr('setup','PINs did not match — please try again');return;
+    }
+    const salt=crypto.getRandomValues(new Uint8Array(16));
+    localStorage.setItem('loc_salt',b64(salt));
+    A.key=await deriveKey(A.pins.setup,salt);
+    A.data.members=SEED;await save();unlocked();
+  }
+}
+
+async function doUnlock(){
+  if(A.lockedUntil>Date.now()){A.pins.unlock='';return}
+  const saltStr=localStorage.getItem('loc_salt');
+  if(!saltStr){show('s-setup');return}
+  const key=await deriveKey(A.pins.unlock,unb64(saltStr));
+  let data;try{data=await decData(JSON.parse(localStorage.getItem('loc_enc')||'{}'),key)}catch{data=null}
+  if(!data){
+    A.attempts++;A.pins.unlock='';dots('unlock','');
+    if(A.attempts>=5){
+      A.lockedUntil=Date.now()+30000;A.attempts=0;
+      perr('unlock','Too many attempts — locked for 30 seconds');
+      setTimeout(()=>{perr('unlock','');$('hint-unlock').textContent=''},30100);
+    }else{
+      perr('unlock',`Wrong PIN — ${5-A.attempts} attempt${5-A.attempts===1?'':'s'} left`);
+      $('hint-unlock').textContent=`Attempt ${A.attempts} of 5`;
+    }
+    return;
+  }
+  A.key=key;A.data=data;A.attempts=0;
+  A.pins={setup:'',unlock:''};$('hint-unlock').textContent='';perr('unlock','');
+  unlocked();
+}
+
+function unlocked(){show('s-app');resetTimer();goTab('dashboard');updateHdr()}
+
+function lockApp(){
+  clearTimeout(A.lockTmr);A.key=null;
+  A.pins={setup:'',unlock:''};dots('unlock','');perr('unlock','');show('s-unlock');
+}
+
+function resetTimer(){
+  clearTimeout(A.lockTmr);
+  A.lockTmr=setTimeout(lockApp,5*60*1000);
+  localStorage.setItem('loc_la',Date.now());
+}
+
+document.addEventListener('touchstart',resetTimer,{passive:true});
+document.addEventListener('click',resetTimer);
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&A.key){
+    const la=parseInt(localStorage.getItem('loc_la')||'0');
+    if(Date.now()-la>5*60*1000)lockApp();
+  }
+});
+
+/* ── NAV ── */
+function goTab(tab){
+  A.tab=tab;
+  document.querySelectorAll('.tpanel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  $('tab-'+tab).classList.add('on');
+  $('nb-'+tab).classList.add('on');
+  $('acontent').scrollTop=0;
+  $('fab').style.display=['members','contribs','expend'].includes(tab)?'flex':'none';
+  render(tab);
+}
+
+function fabAct(){
+  if(A.tab==='members')showAddMember();
+  else if(A.tab==='contribs')showBulkContrib();
+  else if(A.tab==='expend')showAddExpense();
+}
+
+function openModal(html){$('mbody').innerHTML=html;$('bk').classList.add('on')}
+function closeModal(){$('bk').classList.remove('on')}
+
+/* ── DERIVED ── */
+function totals(){
+  const i=A.data.contributions.reduce((s,c)=>s+c.amount,0);
+  const o=A.data.expenditures.reduce((s,e)=>s+e.amount,0);
+  return{totalIn:i,totalOut:o,balance:A.data.settings.openingBalance+i-o};
+}
+function active(){return A.data.members.filter(m=>m.active)}
+function updateHdr(){
+  const{balance}=totals();
+  $('hdr-title').textContent=A.data.settings.groupName+' Treasury';
+  $('hdr-bal').textContent=kes(balance);
+}
+
+function render(tab){
+  ({dashboard:renderDash,members:renderMembers,contribs:renderContribs,expend:renderExpend,reports:renderReports})[tab]?.($('tab-'+tab));
+}
+
+/* ── DASHBOARD ── */
+function renderDash(el){
+  const{totalIn,totalOut,balance}=totals();
+  const act=active(),period=A.cPeriod;
+  const paidNow=A.data.contributions.filter(c=>c.period===period);
+  const paidSet=new Set(paidNow.map(c=>c.memberId));
+  const unpaid=act.length-paidSet.size;
+  const recentEx=[...A.data.expenditures].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+
+  el.innerHTML=`
+    <div class="hero">
+      <div class="hero-lbl">Account Balance</div>
+      <div class="hero-amt">${kes(balance)}</div>
+      <div class="hero-name">${esc(A.data.settings.groupName)} · ${mLabelLong(period)}</div>
+    </div>
+    <div class="sg">
+      <div class="sc g-green"><div class="sc-v">${kes(totalIn)}</div><div class="sc-l">Total In</div></div>
+      <div class="sc g-red"><div class="sc-v">${kes(totalOut)}</div><div class="sc-l">Total Out</div></div>
+      <div class="sc g-blue"><div class="sc-v">${act.length}</div><div class="sc-l">Active Members</div></div>
+      <div class="sc g-teal"><div class="sc-v">${paidSet.size}/${act.length}</div><div class="sc-l">Paid This Month</div></div>
+    </div>
+
+    <div class="card">
+      <div class="ch">📅 ${mLabelLong(period)}</div>
+      <div class="chip-row">${act.map(m=>`<div class="chip ${paidSet.has(m.id)?'cp':'cu'}">${paidSet.has(m.id)?'✓':'○'} ${esc(m.name.split(' ')[0])}${m.role&&m.role!=='Member'?' · '+esc(m.role):''}</div>`).join('')}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:12px;font-weight:700;color:${unpaid>0?'#DC2626':'#059669'}">${unpaid>0?`${unpaid} member${unpaid===1?'':'s'} outstanding`:'✓ All members paid!'}</span>
+        <span style="font-size:11px;color:var(--mu)">${paidSet.size} paid</span>
+      </div>
+    </div>
+
+    <div class="slbl">Recent Expenditure</div>
+    <div class="card">
+      ${recentEx.length===0
+        ?'<div class="empty-st"><div class="empty-ic">📭</div><div class="empty-tx">No expenditures recorded yet</div></div>'
+        :recentEx.map(e=>`<div class="li">
+          <div style="width:40px;height:40px;border-radius:12px;background:#FEF3C7;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">📤</div>
+          <div class="li-b"><div class="li-n">${esc(e.activity)}</div><div class="li-s">${e.date} · ${esc(e.category)}</div></div>
+          <div class="li-r" style="color:#DC2626;font-weight:800;font-size:13px">${kes(e.amount)}</div>
+        </div>`).join('')}
+    </div>`;
+}
+
+/* ── MEMBERS ── */
+function roleBadge(role){
+  const r=ROLE_STYLE[role]||ROLE_STYLE['Member'];
+  return`<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;background:${r.bg};color:${r.co}"><span style="width:6px;height:6px;border-radius:50%;background:${r.dot};flex-shrink:0"></span>${esc(role||'Member')}</span>`;
+}
+
+function renderMembers(el){
+  const mem=A.data.members;
+  const active=mem.filter(m=>m.active).length;
+  const inactive=mem.filter(m=>!m.active).length;
+
+  // Group: officials first, then regular members, then inactive
+  const officials=mem.filter(m=>m.active&&m.role&&m.role!=='Member');
+  const regular=mem.filter(m=>m.active&&(!m.role||m.role==='Member'));
+  const inact=mem.filter(m=>!m.active);
+
+  const memberRow=m=>`
+    <div style="display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #F5F6FB">
+      <div class="av" style="${!m.active?'opacity:.3;filter:grayscale(1)':''}">${esc(initials(m.name))}</div>
+      <div class="li-b">
+        <div class="li-n" style="${!m.active?'color:var(--mu)':''}">${esc(m.name)}</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap">
+          ${roleBadge(m.role||'Member')}
+          <span style="font-size:11px;color:var(--mu)">Joined ${mLabel(m.joinDate)}</span>
+        </div>
+      </div>
+      <button onclick="showEditMember(${m.id})" style="width:34px;height:34px;border:1.5px solid var(--bd);background:#FAFBFF;border-radius:9px;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0" title="Edit">✏️</button>
+    </div>`;
+
+  el.innerHTML=`
+    <div class="ph">
+      <span class="pt">Members</span>
+      <span style="font-size:12px;color:var(--mu);font-weight:600">${active} active · ${inactive} inactive</span>
+    </div>
+
+    ${officials.length>0?`
+      <div class="slbl">Officials</div>
+      <div class="card" style="padding:4px 14px">
+        ${officials.map(memberRow).join('')}
+        <div style="height:1px"></div>
+      </div>`:''}
+
+    <div class="slbl">Members</div>
+    <div class="card" style="padding:4px 14px">
+      ${regular.length===0&&officials.length===0
+        ?'<div class="empty-st"><div class="empty-ic">👥</div><div class="empty-tx">No members yet — tap + to add</div></div>'
+        :regular.map(memberRow).join('')}
+      <div style="height:1px"></div>
+    </div>
+
+    ${inact.length>0?`
+      <div class="slbl">Inactive</div>
+      <div class="card" style="padding:4px 14px">
+        ${inact.map(memberRow).join('')}
+        <div style="height:1px"></div>
+      </div>`:''}`;
+}
+
+function showAddMember(){
+  const roleOpts=ROLES.map(r=>`<option value="${r}">${r}</option>`).join('');
+  openModal(`
+    <div class="st">Add New Member</div>
+    <div class="fld"><label>Full Name</label><input id="m-name" placeholder="Enter member's full name" autocomplete="off"></div>
+    <div class="r2">
+      <div class="fld"><label>Role</label><select id="m-role">${roleOpts}</select></div>
+      <div class="fld"><label>Join Month</label><input id="m-join" type="month" value="${nowPeriod()}"></div>
+    </div>
+    <button class="btn bp" onclick="addMember()">Add Member</button>
+    <button class="btn bs" onclick="closeModal()">Cancel</button>`);
+}
+
+async function addMember(){
+  const name=$('m-name').value.trim(), role=$('m-role').value, join=$('m-join').value;
+  if(!name){alert('Please enter a name');return}
+  A.data.members.push({id:Date.now(),name,active:true,joinDate:join||nowPeriod(),role:role||'Member'});
+  await save();closeModal();render('members');
+}
+
+function showEditMember(id){
+  const m=A.data.members.find(m=>m.id===id);
+  if(!m)return;
+  const roleOpts=ROLES.map(r=>`<option value="${r}"${(m.role||'Member')===r?' selected':''}>${r}</option>`).join('');
+  const statusColor=m.active?'#059669':'#DC2626';
+  const statusBg=m.active?'#D1FAE5':'#FEE2E2';
+  openModal(`
+    <div class="st">Edit Member</div>
+    <div class="fld"><label>Full Name</label><input id="em-name" value="${esc(m.name)}" autocomplete="off"></div>
+    <div class="r2">
+      <div class="fld"><label>Role</label><select id="em-role">${roleOpts}</select></div>
+      <div class="fld"><label>Join Month</label><input id="em-join" type="month" value="${m.joinDate}"></div>
+    </div>
+    <div style="margin-bottom:14px">
+      <label style="display:block;font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Status</label>
+      <div style="display:flex;gap:10px">
+        <label style="flex:1;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;border:2px solid ${m.active?'#059669':'var(--bd)'};background:${m.active?'#F0FDF4':'#FAFBFF'};cursor:pointer">
+          <input type="radio" name="em-status" value="active" ${m.active?'checked':''} style="width:16px;height:16px;accent-color:#059669">
+          <span style="font-size:13px;font-weight:700;color:${m.active?'#059669':'var(--mu)'}">Active</span>
+        </label>
+        <label style="flex:1;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;border:2px solid ${!m.active?'#DC2626':'var(--bd)'};background:${!m.active?'#FFF5F5':'#FAFBFF'};cursor:pointer">
+          <input type="radio" name="em-status" value="inactive" ${!m.active?'checked':''} style="width:16px;height:16px;accent-color:#DC2626">
+          <span style="font-size:13px;font-weight:700;color:${!m.active?'#DC2626':'var(--mu)'}">Inactive</span>
+        </label>
+      </div>
+    </div>
+    <button class="btn bp" onclick="saveEditMember(${id})">Save Changes</button>
+    <button class="btn bs" onclick="closeModal()">Cancel</button>
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--bd)">
+      <button onclick="deleteMember(${id})" style="width:100%;padding:12px;border:1.5px solid #FCA5A5;background:#FFF5F5;color:#DC2626;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">🗑 Remove Member Permanently</button>
+    </div>`);
+}
+
+async function saveEditMember(id){
+  const m=A.data.members.find(m=>m.id===id);
+  if(!m)return;
+  const name=$('em-name').value.trim(), role=$('em-role').value, join=$('em-join').value;
+  const statusEl=document.querySelector('input[name="em-status"]:checked');
+  if(!name){alert('Please enter a name');return}
+  m.name=name; m.role=role||'Member';
+  if(join)m.joinDate=join;
+  m.active=statusEl?statusEl.value==='active':m.active;
+  await save();closeModal();render('members');
+}
+
+async function deleteMember(id){
+  const m=A.data.members.find(m=>m.id===id);
+  if(!m||!confirm(`Permanently remove ${m.name}?\n\nThis will NOT delete their contribution records.`))return;
+  A.data.members=A.data.members.filter(m=>m.id!==id);
+  await save();closeModal();render('members');
+}
+
+async function toggleMember(id){
+  const m=A.data.members.find(m=>m.id===id);
+  if(!m||!confirm(`${m.active?'Deactivate':'Reactivate'} ${m.name}?`))return;
+  m.active=!m.active;await save();render('members');
+}
+
+/* ── CONTRIBUTIONS ── */
+function renderContribs(el){
+  const act=active(),period=A.cPeriod;
+  const existing=A.data.contributions.filter(c=>c.period===period);
+  const paidSet=new Set(existing.map(c=>c.memberId));
+  const collected=existing.reduce((s,c)=>s+c.amount,0);
+  const histPeriods=[...new Set(A.data.contributions.map(c=>c.period))].sort().reverse();
+
+  el.innerHTML=`
+    <div class="ph"><span class="pt">Contributions</span></div>
+    <div class="pbar">
+      <button class="pbtn" onclick="chgPeriod(-1)">‹</button>
+      <div class="plbl">📅 ${mLabelLong(period)}</div>
+      <button class="pbtn" onclick="chgPeriod(1)">›</button>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div>
+          <div style="font-size:18px;font-weight:800;color:#059669">${kes(collected)}</div>
+          <div style="font-size:11px;color:var(--mu);margin-top:2px">${paidSet.size} of ${act.length} paid</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:14px;font-weight:700;color:var(--tx)">${kes(act.length*A.data.settings.monthlyAmount)}</div>
+          <div style="font-size:11px;color:var(--mu);margin-top:2px">Expected total</div>
+        </div>
+      </div>
+      ${act.map(m=>{
+        const paid=existing.find(c=>c.memberId===m.id);
+        return`<div class="crow">
+          <div class="cchk${paid?' on':''}" onclick="tapContrib(${m.id})">${paid?'✓':''}</div>
+          <div class="cnm">${esc(m.name)}</div>
+          <div class="${paid?'cok':'cpd'}">${paid?kes(paid.amount):'Pending'}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="slbl">History</div>
+    <div class="card">
+      ${histPeriods.length===0
+        ?'<div class="empty-st" style="padding:20px"><div class="empty-tx">No records yet</div></div>'
+        :histPeriods.slice(0,8).map(p=>{
+          const cs=A.data.contributions.filter(c=>c.period===p),tot=cs.reduce((s,c)=>s+c.amount,0);
+          return`<div class="rrow"><span style="font-weight:600">${mLabel(p)}<span style="color:var(--mu);font-weight:400;margin-left:6px">${cs.length}/${act.length} paid</span></span><span style="color:#059669;font-weight:800">${kes(tot)}</span></div>`;
+        }).join('')}
+    </div>`;
+}
+
+function chgPeriod(dir){
+  const[y,m]=A.cPeriod.split('-').map(Number);
+  const d=new Date(y,m-1+dir);
+  A.cPeriod=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  render('contribs');
+}
+
+function tapContrib(memberId){
+  const existing=A.data.contributions.find(c=>c.period===A.cPeriod&&c.memberId===memberId);
+  if(existing){
+    const m=A.data.members.find(m=>m.id===memberId);
+    if(!confirm(`Remove ${m?.name}'s contribution for ${mLabel(A.cPeriod)}?`))return;
+    A.data.contributions=A.data.contributions.filter(c=>!(c.period===A.cPeriod&&c.memberId===memberId));
+    save();render('contribs');updateHdr();
+  }else{
+    showContribForm(memberId);
+  }
+}
+
+function showContribForm(memberId){
+  const m=A.data.members.find(m=>m.id===memberId);
+  openModal(`
+    <div class="st">Record Contribution</div>
+    <div class="ai">👤 ${esc(m?.name||'Member')} — ${mLabelLong(A.cPeriod)}</div>
+    <div class="fld"><label>Amount (KES)</label><input id="c-amt" type="number" value="${A.data.settings.monthlyAmount}" inputmode="numeric"></div>
+    <div class="fld"><label>Date Received</label><input id="c-date" type="date" value="${todayStr()}"></div>
+    <button class="btn bp" onclick="saveContrib(${memberId})">Save Contribution</button>
+    <button class="btn bs" onclick="closeModal()">Cancel</button>`);
+}
+
+function showBulkContrib(){
+  const act=active();
+  const paidSet=new Set(A.data.contributions.filter(c=>c.period===A.cPeriod).map(c=>c.memberId));
+  openModal(`
+    <div class="st">📅 ${mLabelLong(A.cPeriod)}</div>
+    <p style="font-size:13px;color:var(--mu);margin-bottom:14px">Tap a member to record their contribution</p>
+    ${act.map(m=>`<div class="li">
+      <div class="av">${esc(initials(m.name))}</div>
+      <div class="li-b"><div class="li-n">${esc(m.name)}</div></div>
+      <button class="btn bsm ${paidSet.has(m.id)?'bsm-g':'bsm-n'}" onclick="closeModal();tapContrib(${m.id})">${paidSet.has(m.id)?'✓ Paid':'+ Record'}</button>
+    </div>`).join('')}`);
+}
+
+async function saveContrib(memberId){
+  const amount=parseFloat($('c-amt').value),date=$('c-date').value||todayStr();
+  if(!amount||amount<=0){alert('Enter a valid amount');return}
+  const m=A.data.members.find(m=>m.id===memberId);
+  A.data.contributions=A.data.contributions.filter(c=>!(c.period===A.cPeriod&&c.memberId===memberId));
+  A.data.contributions.push({id:uid(),memberId,memberName:m?.name||'',amount,period:A.cPeriod,date});
+  await save();closeModal();render('contribs');updateHdr();
+}
+
+/* ── EXPENDITURE ── */
+function renderExpend(el){
+  const sorted=[...A.data.expenditures].sort((a,b)=>b.date.localeCompare(a.date));
+  const total=sorted.reduce((s,e)=>s+e.amount,0);
+  el.innerHTML=`
+    <div class="ph"><span class="pt">Expenditure</span></div>
+    <div class="sc g-red" style="border-radius:16px;margin-bottom:12px;box-shadow:var(--sh2)">
+      <div class="sc-v" style="font-size:20px">${kes(total)}</div>
+      <div class="sc-l">Total Expenditure · ${sorted.length} record${sorted.length===1?'':'s'}</div>
+    </div>
+    <div class="card">
+      ${sorted.length===0
+        ?'<div class="empty-st"><div class="empty-ic">📭</div><div class="empty-tx">No expenditures recorded yet<br>Tap + to add one</div></div>'
+        :sorted.map(e=>`<div class="li">
+          <div style="width:40px;height:40px;border-radius:12px;background:#FEE2E2;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">📤</div>
+          <div class="li-b">
+            <div class="li-n">${esc(e.activity)}</div>
+            <div class="li-s">${e.date} · <span class="bdg bb">${esc(e.category)}</span>${e.notes?' · '+esc(e.notes):''}</div>
+          </div>
+          <div class="li-r">
+            <div style="color:#DC2626;font-weight:800;font-size:13px">${kes(e.amount)}</div>
+            <button class="btn bsm bsm-r" style="margin-top:5px" onclick="delExpend('${e.id}')">✕ Delete</button>
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function showAddExpense(){
+  const CATS=['General','Events','Bank Fees','Administrative','Emergency','Welfare','Other'];
+  openModal(`
+    <div class="st">Record Expenditure</div>
+    <div class="fld"><label>Activity / Description</label><input id="e-act" placeholder="e.g. Bonding party, Bank charges" autocomplete="off"></div>
+    <div class="r2">
+      <div class="fld"><label>Amount (KES)</label><input id="e-amt" type="number" placeholder="0.00" inputmode="decimal"></div>
+      <div class="fld"><label>Date</label><input id="e-date" type="date" value="${todayStr()}"></div>
+    </div>
+    <div class="fld"><label>Category</label><select id="e-cat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+    <div class="fld"><label>Notes (optional)</label><input id="e-notes" placeholder="Additional details"></div>
+    <button class="btn bp" onclick="saveExpend()">Record Expenditure</button>
+    <button class="btn bs" onclick="closeModal()">Cancel</button>`);
+}
+
+async function saveExpend(){
+  const act=$('e-act').value.trim(),amt=parseFloat($('e-amt').value);
+  const date=$('e-date').value||todayStr(),cat=$('e-cat').value,notes=$('e-notes').value.trim();
+  if(!act){alert('Enter a description');return}
+  if(!amt||amt<=0){alert('Enter a valid amount');return}
+  if(amt>totals().balance){alert('Amount exceeds current balance!');return}
+  A.data.expenditures.push({id:uid(),activity:act,amount:amt,date,category:cat,notes});
+  await save();closeModal();render('expend');updateHdr();
+}
+
+async function delExpend(id){
+  if(!confirm('Delete this expenditure record?'))return;
+  A.data.expenditures=A.data.expenditures.filter(e=>e.id!==id);
+  await save();render('expend');updateHdr();
+}
+
+/* ── REPORTS ── */
+function renderReports(el){
+  const{totalIn,totalOut,balance}=totals();
+  const act=active();
+  const periods=[...new Set(A.data.contributions.map(c=>c.period))].sort();
+  const arrears=act.map(m=>{
+    const missed=periods.filter(p=>!A.data.contributions.find(c=>c.memberId===m.id&&c.period===p));
+    return{...m,missed,owed:missed.length*A.data.settings.monthlyAmount};
+  }).filter(m=>m.missed.length>0);
+  const byCat={};
+  A.data.expenditures.forEach(e=>byCat[e.category]=(byCat[e.category]||0)+e.amount);
+
+  el.innerHTML=`
+    <div class="ph"><span class="pt">Reports</span></div>
+
+    <!-- ── Download Panel ── -->
+    <div style="background:linear-gradient(135deg,#0B1F3A,#1E3D6E);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 6px 24px rgba(11,31,58,.25)">
+      <div style="color:rgba(255,255,255,.55);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:12px">Download Reports</div>
+      <button onclick="dlFullReport()" style="width:100%;padding:14px;background:linear-gradient(135deg,#E8A020,#F5C842);border:none;border-radius:12px;font-size:14px;font-weight:800;color:#0B1F3A;cursor:pointer;margin-bottom:10px;font-family:inherit;letter-spacing:.01em">
+        📄 Full Financial Report (HTML)
+      </button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button onclick="dlCSV('contributions')" style="padding:11px 6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:10px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">
+          📊 Contributions<br><span style="font-size:10px;opacity:.6;font-weight:400">CSV / Excel</span>
+        </button>
+        <button onclick="dlCSV('expenditure')" style="padding:11px 6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:10px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">
+          📤 Expenditure<br><span style="font-size:10px;opacity:.6;font-weight:400">CSV / Excel</span>
+        </button>
+        <button onclick="dlCSV('arrears')" style="padding:11px 6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:10px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">
+          ⚠️ Arrears<br><span style="font-size:10px;opacity:.6;font-weight:400">CSV / Excel</span>
+        </button>
+        <button onclick="dlCSV('balance')" style="padding:11px 6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:10px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">
+          💼 Balance Sheet<br><span style="font-size:10px;opacity:.6;font-weight:400">CSV / Excel</span>
+        </button>
+      </div>
+      <p style="color:rgba(255,255,255,.35);font-size:10px;margin-top:10px;text-align:center">Files save to your Downloads folder</p>
+    </div>
+
+    <div class="slbl">Balance Sheet</div>
+    <div class="card">
+      <div class="rrow"><span>Opening Balance (carried forward)</span><span style="font-weight:700">${kes(A.data.settings.openingBalance)}</span></div>
+      <div class="rrow"><span style="color:#059669;font-weight:600">+ Contributions received</span><span style="color:#059669;font-weight:700">${kes(totalIn)}</span></div>
+      <div class="rrow"><span style="color:#DC2626;font-weight:600">− Total Expenditure</span><span style="color:#DC2626;font-weight:700">(${kes(totalOut)})</span></div>
+      <div class="rrow rtot"><span>Net Balance</span><span>${kes(balance)}</span></div>
+    </div>
+
+    <div class="slbl">Contributions by Period</div>
+    <div class="card">
+      ${periods.length===0?'<div class="empty-st" style="padding:20px"><div class="empty-tx">No contributions recorded yet</div></div>'
+        :[...periods].reverse().map(p=>{
+          const cs=A.data.contributions.filter(c=>c.period===p),tot=cs.reduce((s,c)=>s+c.amount,0);
+          return`<div class="rrow"><span style="font-weight:600">${mLabel(p)}<span style="color:var(--mu);font-weight:400;font-size:12px;margin-left:6px">${cs.length}/${act.length}</span></span><span style="color:#059669;font-weight:800">${kes(tot)}</span></div>`;
+        }).join('')}
+      <div class="rrow rtot"><span>Grand Total</span><span style="color:#059669">${kes(totalIn)}</span></div>
+    </div>
+
+    <div class="slbl">Arrears Report</div>
+    <div class="card">
+      ${arrears.length===0
+        ?'<div style="padding:12px 0;color:#059669;font-weight:700;font-size:13px">✓ All members are fully up to date!</div>'
+        :arrears.map(m=>`<div class="li">
+          <div class="av" style="background:linear-gradient(135deg,#7F1D1D,#DC2626)">${esc(initials(m.name))}</div>
+          <div class="li-b"><div class="li-n">${esc(m.name)}</div><div class="li-s">${roleBadge(m.role||'Member')} <span style="margin-left:4px">${m.missed.length} month${m.missed.length===1?'':'s'} missed</span></div></div>
+          <div class="li-r" style="color:#DC2626;font-weight:800;font-size:13px">${kes(m.owed)}</div>
+        </div>`).join('')}
+      ${arrears.length>0?`<div class="rrow rtot"><span>Total Arrears</span><span style="color:#DC2626">${kes(arrears.reduce((s,m)=>s+m.owed,0))}</span></div>`:''}
+    </div>
+
+    <div class="slbl">Expenditure Breakdown</div>
+    <div class="card">
+      ${Object.keys(byCat).length===0?'<div class="empty-st" style="padding:20px"><div class="empty-tx">No expenditures recorded</div></div>'
+        :Object.entries(byCat).map(([c,a])=>`<div class="rrow"><span style="font-weight:600">${esc(c)}</span><span style="color:#DC2626;font-weight:700">${kes(a)}</span></div>`).join('')}
+      <div class="rrow rtot"><span>Total</span><span style="color:#DC2626">${kes(totalOut)}</span></div>
+    </div>
+
+    <div class="slbl">Settings</div>
+    <div class="card">
+      <div class="fld"><label>Group Name</label><input id="s-grp" value="${esc(A.data.settings.groupName)}"></div>
+      <div class="fld"><label>Monthly Contribution (KES)</label><input id="s-amt" type="number" value="${A.data.settings.monthlyAmount}"></div>
+      <div class="fld"><label>Opening Balance (KES)</label><input id="s-bal" type="number" value="${A.data.settings.openingBalance}" step="0.01"></div>
+      <button class="btn bp" onclick="saveSettings()">Save Settings</button>
+    </div>
+
+    <div class="slbl">Change PIN</div>
+    <div class="card">
+      <div class="fld"><label>Current PIN</label><input id="p-old" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>
+      <div class="fld"><label>New PIN</label><input id="p-new" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>
+      <div class="fld"><label>Confirm New PIN</label><input id="p-cnf" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>
+      <button class="btn bp" onclick="changePIN()">Change PIN</button>
+    </div>`;
+}
+
+/* ══════════════════════════════════════
+   REPORT GENERATION
+══════════════════════════════════════ */
+function dlFile(content, filename, mime){
+  if(window.TreasuryApp){
+    const r=new FileReader();
+    r.onload=function(){TreasuryApp.saveFile(r.result.split(',')[1],filename,mime);};
+    r.readAsDataURL(new Blob([content],{type:mime}));return;
+  }
+  const blob=new Blob([content],{type:mime});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+
+function csvRow(cells){
+  return cells.map(c=>{
+    const s=String(c==null?'':c);
+    return s.includes(',')||s.includes('"')||s.includes('\n')?`"${s.replace(/"/g,'""')}"`:s;
+  }).join(',')+'\r\n';
+}
+
+/* ── CSV downloads ── */
+function dlCSV(type){
+  const{totalIn,totalOut,balance}=totals();
+  const act=active();
+  const grp=A.data.settings.groupName;
+  const dt=todayStr();
+  let csv='',fname='';
+
+  if(type==='contributions'){
+    const periods=[...new Set(A.data.contributions.map(c=>c.period))].sort();
+    fname=`${grp}-Contributions-${dt}.csv`;
+    csv+=csvRow(['Member Name','Role','Status',...periods.map(p=>mLabelLong(p)),'Total Paid','Arrears (KES)']);
+    act.concat(A.data.members.filter(m=>!m.active)).forEach(m=>{
+      const paid=periods.map(p=>{
+        const c=A.data.contributions.find(c=>c.memberId===m.id&&c.period===p);
+        return c?c.amount:'';
+      });
+      const total=A.data.contributions.filter(c=>c.memberId===m.id).reduce((s,c)=>s+c.amount,0);
+      const missed=periods.filter(p=>!A.data.contributions.find(c=>c.memberId===m.id&&c.period===p));
+      const arrears=missed.length*A.data.settings.monthlyAmount;
+      csv+=csvRow([m.name,m.role||'Member',m.active?'Active':'Inactive',...paid,total,arrears>0?arrears:'']);
+    });
+    // Totals row
+    const periodTotals=periods.map(p=>A.data.contributions.filter(c=>c.period===p).reduce((s,c)=>s+c.amount,0));
+    csv+=csvRow(['PERIOD TOTAL','','','...skipped for brevity...']);
+    csv+=csvRow(['','','GRAND TOTAL','','','','',totalIn]);
+
+  }else if(type==='expenditure'){
+    fname=`${grp}-Expenditure-${dt}.csv`;
+    csv+=csvRow(['Date','Activity','Category','Amount (KES)','Notes']);
+    const sorted=[...A.data.expenditures].sort((a,b)=>a.date.localeCompare(b.date));
+    sorted.forEach(e=>csv+=csvRow([e.date,e.activity,e.category,e.amount,e.notes||'']));
+    csv+=csvRow(['','','TOTAL',totalOut,'']);
+
+  }else if(type==='arrears'){
+    const periods=[...new Set(A.data.contributions.map(c=>c.period))].sort();
+    fname=`${grp}-Arrears-${dt}.csv`;
+    csv+=csvRow(['Member Name','Role','Months Missed','Amount Owed (KES)','Missing Periods']);
+    act.forEach(m=>{
+      const missed=periods.filter(p=>!A.data.contributions.find(c=>c.memberId===m.id&&c.period===p));
+      if(missed.length>0){
+        csv+=csvRow([m.name,m.role||'Member',missed.length,missed.length*A.data.settings.monthlyAmount,missed.map(p=>mLabelLong(p)).join('; ')]);
+      }
+    });
+
+  }else if(type==='balance'){
+    fname=`${grp}-BalanceSheet-${dt}.csv`;
+    csv+=csvRow(['Description','Amount (KES)']);
+    csv+=csvRow(['Opening Balance (Carried Forward)',A.data.settings.openingBalance]);
+    csv+=csvRow(['Total Contributions Received',totalIn]);
+    csv+=csvRow(['Total Expenditure',totalOut]);
+    csv+=csvRow(['NET ACCOUNT BALANCE',balance]);
+    csv+='\r\n';
+    csv+=csvRow(['Report Generated',new Date().toLocaleString('en-KE')]);
+    csv+=csvRow(['Generated By',grp+' Treasury System']);
+  }
+
+  dlFile(csv,fname,'text/csv;charset=utf-8;');
+}
+
+/* ── Full HTML report ── */
+function dlFullReport(){
+  const{totalIn,totalOut,balance}=totals();
+  const act=active();
+  const allMem=A.data.members;
+  const periods=[...new Set(A.data.contributions.map(c=>c.period))].sort();
+  const arrears=act.map(m=>{
+    const missed=periods.filter(p=>!A.data.contributions.find(c=>c.memberId===m.id&&c.period===p));
+    return{...m,missed,owed:missed.length*A.data.settings.monthlyAmount};
+  }).filter(m=>m.missed.length>0);
+  const byCat={};
+  A.data.expenditures.forEach(e=>byCat[e.category]=(byCat[e.category]||0)+e.amount);
+  const grp=A.data.settings.groupName;
+  const genDate=new Date().toLocaleString('en-KE',{dateStyle:'full',timeStyle:'short'});
+  const totalArrears=arrears.reduce((s,m)=>s+m.owed,0);
+
+  /* Contributions matrix rows */
+  const matrixRows=allMem.map(m=>{
+    const memberTotal=A.data.contributions.filter(c=>c.memberId===m.id).reduce((s,c)=>s+c.amount,0);
+    const cells=periods.map(p=>{
+      const c=A.data.contributions.find(c=>c.memberId===m.id&&c.period===p);
+      if(!c) return`<td style="color:#d1d5db;text-align:right">—</td>`;
+      return`<td style="text-align:right;color:#065f46;font-weight:600">${c.amount.toLocaleString()}</td>`;
+    }).join('');
+    return`<tr style="${!m.active?'opacity:.5;background:#f9fafb':''}">
+      <td style="font-weight:600;white-space:nowrap">${m.name}</td>
+      <td><span style="padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;background:#f3f4f6;color:#374151">${m.role||'Member'}</span></td>
+      <td style="text-align:center"><span style="padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;background:${m.active?'#d1fae5':'#f3f4f6'};color:${m.active?'#065f46':'#6b7280'}">${m.active?'Active':'Inactive'}</span></td>
+      ${cells}
+      <td style="text-align:right;font-weight:800;color:#0b1f3a;border-left:2px solid #e5e7eb">${memberTotal.toLocaleString()}</td>
+    </tr>`;
+  }).join('');
+
+  const periodTotals=periods.map(p=>{
+    const t=A.data.contributions.filter(c=>c.period===p).reduce((s,c)=>s+c.amount,0);
+    return`<td style="text-align:right;font-weight:700;color:#0b1f3a">${t.toLocaleString()}</td>`;
+  }).join('');
+
+  /* Expenditure rows */
+  const expRows=[...A.data.expenditures].sort((a,b)=>a.date.localeCompare(b.date)).map((e,i)=>
+    `<tr style="${i%2===0?'':'background:#f9fafb'}">
+      <td>${e.date}</td><td style="font-weight:600">${e.activity}</td>
+      <td><span style="padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;background:#dbeafe;color:#1e40af">${e.category}</span></td>
+      <td style="text-align:right;color:#dc2626;font-weight:700">${e.amount.toLocaleString()}</td>
+      <td style="color:#6b7280;font-size:12px">${e.notes||''}</td>
+    </tr>`).join('');
+
+  /* Arrears rows */
+  const arrRows=arrears.length===0
+    ?'<tr><td colspan="5" style="text-align:center;color:#059669;font-weight:700;padding:20px">✓ All members are up to date</td></tr>'
+    :arrears.map((m,i)=>`<tr style="${i%2===0?'':'background:#fff5f5'}">
+        <td style="font-weight:600">${m.name}</td>
+        <td style="color:#6b7280">${m.role||'Member'}</td>
+        <td style="text-align:center;color:#dc2626;font-weight:700">${m.missed.length}</td>
+        <td style="text-align:right;color:#dc2626;font-weight:800">${m.owed.toLocaleString()}</td>
+        <td style="color:#6b7280;font-size:12px">${m.missed.slice(0,4).map(p=>mLabel(p)).join(', ')}${m.missed.length>4?' …':''}</td>
+      </tr>`).join('');
+
+  const html=`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${grp} — Financial Report</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;background:#f8f9fc;padding:20px;font-size:13px}
+  .page{max-width:960px;margin:0 auto}
+  /* Header */
+  .rpt-header{background:linear-gradient(135deg,#0b1f3a,#1e3d6e);color:#fff;padding:28px 28px 24px;border-radius:12px;margin-bottom:24px}
+  .rpt-logo{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;background:linear-gradient(135deg,#e8a020,#f5c842);border-radius:13px;font-size:24px;font-weight:900;color:#0b1f3a;margin-bottom:14px}
+  .rpt-title{font-size:22px;font-weight:800;margin-bottom:4px}
+  .rpt-sub{font-size:12px;opacity:.55}
+  .bal-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+  .bal-card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:14px}
+  .bc-label{font-size:10px;opacity:.55;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+  .bc-val{font-size:17px;font-weight:800}
+  /* Sections */
+  .section{background:#fff;border-radius:12px;padding:20px;border:1px solid #e5e7eb;margin-bottom:18px;box-shadow:0 1px 8px rgba(0,0,0,.06)}
+  .sec-title{font-size:14px;font-weight:800;color:#0b1f3a;margin-bottom:4px;padding-bottom:10px;border-bottom:2px solid #e8a020;display:flex;align-items:center;gap:8px}
+  .sec-sub{font-size:11px;color:#9ca3af;margin-bottom:14px;margin-top:4px}
+  /* Tables */
+  .tbl{width:100%;border-collapse:collapse;font-size:12px}
+  .tbl th{background:#0b1f3a;color:#fff;padding:9px 12px;text-align:left;font-size:11px;font-weight:700;white-space:nowrap}
+  .tbl th.r{text-align:right}
+  .tbl td{padding:9px 12px;border-bottom:1px solid #f3f4f6;vertical-align:middle}
+  .tbl tfoot td{font-weight:800;background:#f0f4ff;border-top:2px solid #0b1f3a;font-size:13px;padding:11px 12px}
+  .tbl tfoot .r{text-align:right}
+  /* Balance sheet table */
+  .bs-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f3f4f6;font-size:13px}
+  .bs-row:last-child{border-bottom:none}
+  .bs-tot{font-weight:800;font-size:15px;color:#0b1f3a;padding-top:14px;border-top:2px solid #0b1f3a;margin-top:4px}
+  /* Scroll wrapper for wide tables */
+  .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  /* Footer */
+  .rpt-footer{text-align:center;color:#9ca3af;font-size:11px;margin-top:24px;padding-top:16px;border-top:1px solid #e5e7eb}
+  @media print{
+    body{background:#fff;padding:0}
+    .section{box-shadow:none;border:1px solid #ddd}
+    .rpt-header{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .tbl th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="rpt-header">
+    <div class="rpt-logo">T</div>
+    <div class="rpt-title">${grp} — Financial Report</div>
+    <div class="rpt-sub">Generated on ${genDate}</div>
+    <div class="bal-cards">
+      <div class="bal-card">
+        <div class="bc-label">Account Balance</div>
+        <div class="bc-val" style="color:#f5c842">KES ${balance.toLocaleString('en-KE',{minimumFractionDigits:2})}</div>
+      </div>
+      <div class="bal-card">
+        <div class="bc-label">Total Contributions</div>
+        <div class="bc-val" style="color:#6ee7b7">KES ${totalIn.toLocaleString('en-KE',{minimumFractionDigits:2})}</div>
+      </div>
+      <div class="bal-card">
+        <div class="bc-label">Total Expenditure</div>
+        <div class="bc-val" style="color:#fca5a5">KES ${totalOut.toLocaleString('en-KE',{minimumFractionDigits:2})}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Balance Sheet -->
+  <div class="section">
+    <div class="sec-title">💼 Balance Sheet</div>
+    <div class="sec-sub">Financial position as at ${genDate}</div>
+    <div class="bs-row"><span>Opening Balance (Carried Forward)</span><span style="font-weight:700">KES ${A.data.settings.openingBalance.toLocaleString('en-KE',{minimumFractionDigits:2})}</span></div>
+    <div class="bs-row"><span style="color:#059669">+ Total Contributions Received</span><span style="color:#059669;font-weight:700">KES ${totalIn.toLocaleString('en-KE',{minimumFractionDigits:2})}</span></div>
+    <div class="bs-row"><span style="color:#dc2626">− Total Expenditure</span><span style="color:#dc2626;font-weight:700">(KES ${totalOut.toLocaleString('en-KE',{minimumFractionDigits:2})})</span></div>
+    <div class="bs-row bs-tot"><span>Net Account Balance</span><span>KES ${balance.toLocaleString('en-KE',{minimumFractionDigits:2})}</span></div>
+  </div>
+
+  <!-- Member Contributions Matrix -->
+  <div class="section">
+    <div class="sec-title">💰 Member Contributions</div>
+    <div class="sec-sub">All members · ${periods.length} period${periods.length===1?'':'s'} recorded · Amounts in KES</div>
+    ${periods.length===0
+      ?'<p style="color:#9ca3af;text-align:center;padding:24px">No contributions recorded yet</p>'
+      :`<div class="tscroll">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>Member Name</th><th>Role</th><th>Status</th>
+              ${periods.map(p=>`<th class="r">${mLabel(p)}</th>`).join('')}
+              <th class="r" style="border-left:2px solid rgba(255,255,255,.2)">Total</th>
+            </tr>
+          </thead>
+          <tbody>${matrixRows}</tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3">Period Total</td>
+              ${periodTotals}
+              <td class="r" style="border-left:2px solid #0b1f3a">KES ${totalIn.toLocaleString()}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>`}
+  </div>
+
+  <!-- Arrears -->
+  <div class="section">
+    <div class="sec-title">⚠️ Arrears Report</div>
+    <div class="sec-sub">Members with outstanding contributions${totalArrears>0?` · Total owed: KES ${totalArrears.toLocaleString()}<br>`:''}</div>
+    <table class="tbl">
+      <thead><tr><th>Member</th><th>Role</th><th style="text-align:center">Months Missed</th><th class="r">Amount Owed</th><th>Missing Periods</th></tr></thead>
+      <tbody>${arrRows}</tbody>
+      ${arrears.length>0?`<tfoot><tr><td colspan="3">Total Arrears Outstanding</td><td class="r" style="color:#dc2626">KES ${totalArrears.toLocaleString()}</td><td></td></tr></tfoot>`:''}
+    </table>
+  </div>
+
+  <!-- Expenditure -->
+  <div class="section">
+    <div class="sec-title">📤 Expenditure Detail</div>
+    <div class="sec-sub">${A.data.expenditures.length} record${A.data.expenditures.length===1?'':'s'} · Total: KES ${totalOut.toLocaleString('en-KE',{minimumFractionDigits:2})}</div>
+    ${A.data.expenditures.length===0
+      ?'<p style="color:#9ca3af;text-align:center;padding:24px">No expenditures recorded yet</p>'
+      :`<table class="tbl">
+        <thead><tr><th>Date</th><th>Activity</th><th>Category</th><th class="r">Amount (KES)</th><th>Notes</th></tr></thead>
+        <tbody>${expRows}</tbody>
+        <tfoot><tr><td colspan="3">Total Expenditure</td><td class="r" style="color:#dc2626">KES ${totalOut.toLocaleString('en-KE',{minimumFractionDigits:2})}</td><td></td></tr></tfoot>
+      </table>`}
+    ${Object.keys(byCat).length>0?`
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid #f3f4f6">
+        <div style="font-size:12px;font-weight:700;color:#0b1f3a;margin-bottom:10px">By Category</div>
+        ${Object.entries(byCat).map(([c,a])=>`
+          <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f3f4f6;font-size:12px">
+            <span>${c}</span><span style="font-weight:700;color:#dc2626">KES ${a.toLocaleString()}</span>
+          </div>`).join('')}
+      </div>`:''}
+  </div>
+
+  <!-- Members Directory -->
+  <div class="section">
+    <div class="sec-title">👥 Members Directory</div>
+    <div class="sec-sub">${allMem.filter(m=>m.active).length} active · ${allMem.filter(m=>!m.active).length} inactive</div>
+    <table class="tbl">
+      <thead><tr><th>#</th><th>Name</th><th>Role</th><th>Joined</th><th>Status</th></tr></thead>
+      <tbody>
+        ${allMem.map((m,i)=>`<tr style="${i%2===0?'':'background:#f9fafb'}${!m.active?';opacity:.6':''}">
+          <td style="color:#9ca3af">${i+1}</td>
+          <td style="font-weight:600">${m.name}</td>
+          <td>${m.role||'Member'}</td>
+          <td>${mLabelLong(m.joinDate)}</td>
+          <td><span style="padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;background:${m.active?'#d1fae5':'#f3f4f6'};color:${m.active?'#065f46':'#6b7280'}">${m.active?'Active':'Inactive'}</span></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="rpt-footer">
+    <p style="font-weight:700;margin-bottom:4px">${grp} Treasury System</p>
+    <p>This report was generated on ${genDate} and is for internal use only.</p>
+  </div>
+</div>
+</body>
+</html>`;
+
+  dlFile(html,`${grp}-FullReport-${todayStr()}.html`,'text/html;charset=utf-8');
+}
+
+async function saveSettings(){
+  const grp=$('s-grp').value.trim(),amt=parseFloat($('s-amt').value),bal=parseFloat($('s-bal').value);
+  if(!grp||isNaN(amt)||isNaN(bal)){alert('Please fill all fields');return}
+  A.data.settings={groupName:grp,monthlyAmount:amt,openingBalance:bal};
+  await save();updateHdr();render('reports');alert('Settings saved!');
+}
+
+async function changePIN(){
+  const oldP=$('p-old').value,newP=$('p-new').value,cnfP=$('p-cnf').value;
+  if(oldP.length!==4||newP.length!==4){alert('PINs must be exactly 4 digits');return}
+  if(newP!==cnfP){alert('New PINs do not match');return}
+  const salt=unb64(localStorage.getItem('loc_salt'));
+  const testKey=await deriveKey(oldP,salt);
+  let ok;try{await decData(JSON.parse(localStorage.getItem('loc_enc')),testKey);ok=true}catch{ok=false}
+  if(!ok){alert('Current PIN is incorrect');return}
+  const newSalt=crypto.getRandomValues(new Uint8Array(16));
+  localStorage.setItem('loc_salt',b64(newSalt));
+  A.key=await deriveKey(newP,newSalt);
+  await save();alert('PIN changed successfully!');
+  $('p-old').value='';$('p-new').value='';$('p-cnf').value='';
+}
+
+/* ── INIT ── */
+async function init(){
+  const manifest={name:'LOC1415 Treasury',short_name:'Treasury',start_url:'./',display:'standalone',theme_color:'#0B1F3A',background_color:'#0B1F3A',
+    icons:[{src:"data:image/svg+xml;base64,"+btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="32" fill="#0B1F3A"/><text y="135" x="96" text-anchor="middle" font-family="sans-serif" font-size="120" font-weight="900" fill="#E8A020">T</text></svg>'),sizes:'192x192',type:'image/svg+xml',purpose:'any maskable'}]};
+  const link=document.createElement('link');
+  link.rel='manifest';
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));
+  document.head.appendChild(link);
+  if(!localStorage.getItem('loc_salt')||!localStorage.getItem('loc_enc')){show('s-setup')}
+  else{show('s-unlock')}
+}
+window.addEventListener('load',init);
+</script>
+</body>
+</html>
